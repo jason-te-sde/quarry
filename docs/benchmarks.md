@@ -190,6 +190,62 @@ move for Q3 (<!-- n:fixes.before.spill.q3.unlimited.ms -->323.2<!-- /n --> ms be
 `prune_columns` and `order_joins` rows of the ablation, and Q5 with `order_joins` off being faster than
 with it on, are as before.
 
+## Addendum: one run on Linux x86
+
+Every table above was measured on the M2. This addendum, committed before the run it describes, adds
+one session of the same suites on a Linux x86 machine. It is a second machine, not a second result for
+the first: its tables stand in their own section, and none of its numbers enters a table, a ratio or
+a sentence about the M2.
+
+- **What is run.** The `main`, `ablation` and `spill` suites as defined above, once each, one at a time,
+  in that order, through `bench/run_bench.py` with its limits as they are: a fresh process per cell,
+  one warm-up and five measured runs, the load wait, the two time caps, the correctness check before
+  timing and the check of every variant's answer. Nothing about how a run is timed, repeated or judged
+  changes. No profile is taken: the procedure above samples with macOS `sample`, and
+  `docs/where-time-goes.md` remains the account of the M2.
+- **The commit.** The commit that adds this addendum, which every Linux result file must name, with
+  `tree_dirty` false. Its engine, tools, harness, build scripts and lock file are those of the v0.1.1
+  release: before the first suite,
+  `git diff --quiet v0.1.1 HEAD -- src include tools cmake CMakeLists.txt CMakePresets.json bench/run_bench.py bench/duckdb_worker.py scripts/build_arrow.sh scripts/gen_tpch.py pyproject.toml uv.lock`
+  must succeed, or nothing is measured. The M2 tables were measured on `2676a9805ba8`. Between it and
+  v0.1.1 two things changed in the engine, both in the spill code: the global group of an aggregate
+  without `GROUP BY` is spilled under the hash of the empty key, which no suite exercises (no suite
+  runs such an aggregate under a limit), and a spill directory, when it is created, removes the ones
+  that dead processes left, which only the `spill` suite reaches.
+- **The machine.** A DigitalOcean CPU-Optimized Droplet of size `c-4` (4 dedicated vCPUs, 8 GB of
+  memory) <!-- const: the size of the machine that is rented --> in region `sfo2`, from the image
+  `ubuntu-24-04-x64`, created for this session and deleted after it. Each result file records the CPU
+  model, the core count, the memory and the kernel. The session record,
+  `bench/results/linux-x86-c4/session.txt`, adds `lscpu`, `/etc/os-release`, `uname -a`, the disk that
+  holds the data and the spill directory, the compiler versions, and the share of CPU time the
+  hypervisor took from the guest (the `steal` column of `/proc/stat`) over each suite.
+- **The compiler.** Ubuntu 24.04's clang 18 with libstdc++ (`CC=clang-18 CXX=clang++-18`) for Arrow and
+  for quarry, Arrow 26.0.1 built by `scripts/build_arrow.sh` as for the M2, and quarry's `release`
+  preset: `-O3 -DNDEBUG`, no `-march=native`. clang 18 is the Linux compiler of the same family as the
+  M2's Apple clang 21; the two are different versions with different standard libraries, which is one
+  more reason the two machines' times are not one comparison. DuckDB is 2.0.1, from `uv.lock`.
+- **The data.** Made on the machine with the two `scripts/gen_tpch.py` commands of the data section, as
+  `bench/data/sf1` and `bench/data/sf1-sorted`. The session record holds the SHA-256 of every file and
+  says whether each equals the file of the same name that the M2 tables read.
+- **A quiet machine.** Before the first suite, the services that wake on a timer are stopped
+  (`unattended-upgrades`, the `apt-daily` and `apt-daily-upgrade` timers, `snapd`, `fwupd-refresh`,
+  `motd-news`), every build has finished, and no other program of the session runs while a suite runs.
+  The session record lists the running services and the processes using CPU before each suite. The
+  harness's load rule is unchanged: it waits while the 1-minute load average is above 1.5, and the load
+  the benchmark itself causes counts. DuckDB's default thread count on this machine is 4, not 8: its
+  column stays a reference and is labelled with the count the result file records.
+- **Where the results go.** The harness writes into `bench/results/`. The files are committed unchanged
+  under `bench/results/linux-x86-c4/`, beside the session record. The tables of the M2 read only the top
+  level of `bench/results/`, so no Linux file can change them. The Linux tables are rendered from
+  `bench/results/linux-x86-c4/` by `bench/render_tables.py`, under their own markers, in a section of
+  this document of their own, and `scripts/check-readme-numbers.sh` checks them like the others. The
+  README gains one sentence that points to that section and no Linux number.
+- **What may be said.** Every cell is reported as it came out: a failure, a timeout or a cell above the
+  load threshold is named. The ratio of quarry over single-threaded DuckDB is the comparison on each
+  machine; the two machines' ratios may be read side by side as two measurements, and nothing is
+  concluded from the difference between one machine's times and the other's. This is one session: how
+  much a second session on another Droplet of the same size would differ is not measured.
+
 ## What gets recorded
 
 `uv run bench/run_bench.py --suite {main,ablation,spill,smoke} --data <dir>` writes
