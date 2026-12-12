@@ -401,3 +401,162 @@ The limit bounds operator state, not the Parquet reader's row-group buffers, so 
 Source: `bench/results/spill-20261121T180222Z.json` (commit `2676a9805ba8`, 2026-11-21T18:02:22Z); times are milliseconds, median (min-max) of 5 runs after 1 warm-up.
 Cells that ran with a 1-minute load average above 1.5 after the wait: quarry 256MB High-cardinality aggregate (default data), quarry 16MB High-cardinality aggregate (default data).
 <!-- /bench:spill -->
+
+## Linux x86
+
+One session of the three suites on a second machine, on 2026-12-12, under the
+[addendum above](#addendum-one-run-on-linux-x86). It is a second machine's measurement, not a
+second result for the M2: the tables below are rendered from `bench/results/linux-x86-c4/` only.
+
+**What it shows.** On each machine, quarry on one thread is slower than DuckDB on one thread on all
+four queries. The ratio of quarry's median over single-threaded DuckDB's, each machine's from its
+own result file:
+
+| Query | M2 | Linux x86 |
+|---|---|---|
+| Q1 | <!-- n:main.q1.ratio -->4.31<!-- /n --> | <!-- n:linux.main.q1.ratio -->5.68<!-- /n --> |
+| Q3 | <!-- n:main.q3.ratio -->3.57<!-- /n --> | <!-- n:linux.main.q3.ratio -->4.47<!-- /n --> |
+| Q5 | <!-- n:main.q5.ratio -->6.29<!-- /n --> | <!-- n:linux.main.q5.ratio -->6.69<!-- /n --> |
+| Q6 | <!-- n:main.q6.ratio -->6.05<!-- /n --> | <!-- n:linux.main.q6.ratio -->7.24<!-- /n --> |
+
+The ratio is higher on the Linux machine for every query, so the gap to DuckDB is not an artefact of
+one machine; why it is wider there was not examined. The ablation keeps the M2's shape: switching off
+`prune_columns` slows every query; row-group pruning cuts Q6 on the sorted export by a factor of about
+five and makes no clear difference to Q1 or on dbgen's order, where the ranges overlap; and Q5 with
+`order_joins` off is still faster than with it on (the ranges do not overlap), so the join-order limit
+stated in the README holds on both machines. The spill table keeps its shape too: the same
+bytes spilled at every limit, and the same operator pool peaks.
+
+**What differs from the addendum, and what was found.**
+
+- **The commit.** The result files name `e98fb53b3583`, not the addendum's commit `ebb1340e340a`: the
+  machine checked out the tip of the branch, which by then had one more commit, the renderer of these
+  tables and its test. `git diff --quiet ebb1340 e98fb53 -- . ':!bench/render_tables.py' ':!bench/test_render_tables.py'`
+  succeeds, and the session's own check that the engine, tools, harness, build scripts and lock file are
+  those of v0.1.1 passed (`session.txt`). Neither file runs during a measurement. The addendum was
+  committed three days before the run.
+- **CMake.** `scripts/build_arrow.sh` installs Arrow with `cmake --install --parallel`, which the CMake
+  of Ubuntu 24.04 (3.28.3) refuses. Every build used CMake 4.4.3 from PyPI instead, the version the
+  macOS CI job pins for that script. The addendum did not name a CMake version.
+- **The data.** The SF1 files made on the machine are not byte-identical to the M2's, but every one of
+  the 16 has the same row count, the same row groups and the same hash over all its rows; only the
+  encoded bytes differ (`checks.txt`).
+- **A quiet machine.** No cell ran with the load average above the threshold, and the hypervisor took
+  at most 0.001% of the CPU time over a suite (`session.txt`). <!-- obs: steal share from the /proc/stat lines that session.txt records before and after each suite -->
+- **Peak RSS on Linux is not the cell's peak.** quarry and the DuckDB worker read their peak RSS from
+  `getrusage` (`ru_maxrss`). On Linux that figure starts from the size of the process that started them,
+  here the Python harness, so a cell whose own peak is smaller reports the harness's size instead.
+  Every quarry cell of the `main` result reports the same 164,507,648 bytes, equal to the DuckDB
+  worker's idle figure, and every cell of the `spill` result 1,493,372,928 bytes. A test after the
+  session (`checks.txt`) ran Q6 once from three parents: from a shell it reported 31,862,784 bytes,
+  from a Python process holding 1 GiB 1,085,669,376 bytes, and from a small parent it reported the same
+  as the kernel's own high-water mark (`VmHWM`), 33,796,096 bytes. <!-- obs: checks.txt, the peak RSS test run on the machine after both sessions -->
+  So the RSS columns of the Linux memory and spill tables are a floor set by the harness, and are not
+  compared with anything. The two pool peaks are quarry's own counters and are unaffected: they equal
+  the M2's. On the M2 the quarry peaks differ from query to query, from <!-- n:main.q6.rss -->26<!-- /n --> MiB for Q6 to
+  <!-- n:main.q5.rss -->125<!-- /n --> MiB for Q5, so no such floor shows in its tables.
+
+### Linux x86: environment
+
+<!-- bench:linux-environment -->
+Measured on Intel(R) Xeon(R) Platinum 8168 CPU @ 2.70GHz (4 cores, 8 GB), Linux 6.8.0-149-generic. quarry: Ubuntu clang version 18.1.3 (1ubuntu1), Release build, flags `-O3 -DNDEBUG`, Arrow 26.0.1 (static). DuckDB 2.0.1. Data: TPC-H-derived, scale factor 1, Parquet row groups of 122,880 rows (snappy), 308 MiB.
+<!-- /bench:linux-environment -->
+
+### Linux x86: quarry against DuckDB
+
+<!-- bench:linux-main -->
+| Query | quarry, 1 thread | DuckDB, threads=1 | DuckDB, default (4 threads) | quarry / DuckDB (threads=1) |
+|---|---|---|---|---|
+| Q1 | 1,326 (1,300-1,363) | 233.6 (232.7-234.4) | 113.1 (112.5-115.7) | 5.68 |
+| Q3 | 807.6 (784.9-826.9) | 180.6 (175.0-189.8) | 96.5 (94.2-98.7) | 4.47 |
+| Q5 | 1,308 (1,302-1,367) | 195.6 (191.2-197.6) | 100.7 (99.2-106.1) | 6.69 |
+| Q6 | 675.0 (665.3-683.9) | 93.2 (90.4-97.0) | 51.1 (49.3-53.4) | 7.24 |
+
+A ratio above 1.00 means quarry is slower than single-threaded DuckDB.
+
+Source: `bench/results/linux-x86-c4/main-20261212T050531Z.json` (commit `e98fb53b3583`, 2026-12-12T05:05:31Z); times are milliseconds, median (min-max) of 5 runs after 1 warm-up.
+The 1-minute load average stayed at or below 1.5 before every run of every measured cell.
+<!-- /bench:linux-main -->
+
+### Linux x86: memory
+
+<!-- bench:linux-memory -->
+| Query | quarry peak RSS | quarry operator pool peak | quarry scan pool peak | DuckDB threads=1 peak RSS | DuckDB default peak RSS | Python + DuckDB idle RSS |
+|---|---|---|---|---|---|---|
+| Q1 | 157 | 0 | 19 | 157 | 170 | 157 |
+| Q3 | 157 | 26 | 12 | 157 | 203 | 157 |
+| Q5 | 157 | 56 | 12 | 157 | 215 | 157 |
+| Q6 | 157 | 0 | 13 | 157 | 161 | 157 |
+
+MiB. The DuckDB peaks include the Python interpreter, `duckdb` and `pyarrow`; the idle column is that process's RSS just before its first query and is not subtracted. quarry's two pool peaks are the per-query Arrow pool peaks that `--explain-analyze` prints. The operator pool holds the hash tables' storage (key index, key arena, aggregate states, join chains), sort and build-row buffers, spill buffers and expression temporaries; the scan pool holds the Parquet reader's row-group buffers. Neither includes the result table.
+
+Source: `bench/results/linux-x86-c4/main-20261212T050531Z.json`.
+<!-- /bench:linux-memory -->
+
+### Linux x86: ablation, batch size
+
+<!-- bench:linux-ablation-batch -->
+| Query | batch 1 | batch 64 | batch 1024 | batch 2048 | batch 8192 |
+|---|---|---|---|---|---|
+| Q1 | 148,430 (146,882-149,409) | 3,686 (3,648-3,693) | 1,470 (1,426-1,524) | 1,333 (1,327-1,420) | 1,261 (1,258-1,296) |
+| Q3 | 23,263 (23,217-23,384) | 2,408 (2,399-2,451) | 919.9 (910.5-936.9) | 806.2 (802.8-904.1) | 746.7 (741.7-771.4) |
+| Q5 | 46,757 (46,517-46,847) | 9,124 (9,047-9,221) | 1,615 (1,600-1,654) | 1,301 (1,282-1,325) | 1,070 (1,060-1,075) |
+| Q6 | 77,068 (76,112-77,442) | 2,067 (2,035-2,114) | 700.6 (662.7-761.2) | 668.6 (642.1-684.1) | 653.8 (604.2-665.2) |
+
+Source: `bench/results/linux-x86-c4/ablation-20261212T050716Z.json` (commit `e98fb53b3583`, 2026-12-12T05:07:16Z); times are milliseconds, median (min-max) of 5 runs after 1 warm-up.
+The 1-minute load average stayed at or below 1.5 before every run of every measured cell.
+<!-- /bench:linux-ablation-batch -->
+
+### Linux x86: ablation, row-group pruning
+
+<!-- bench:linux-ablation-pruning -->
+| lineitem | Query | quarry | quarry, prune_row_groups off | DuckDB threads=1 |
+|---|---|---|---|---|
+| sorted by l_shipdate | Q1 | 1,144 (1,106-1,188) | 1,106 (1,081-1,179) | 185.7 (183.5-188.7) |
+| sorted by l_shipdate | Q6 | 121.1 (117.2-127.7) | 632.0 (628.3-644.1) | 20.9 (20.5-22.3) |
+| dbgen order | Q1 | 1,333 (1,323-1,444) | 1,368 (1,337-1,397) | not run |
+| dbgen order | Q6 | 669.0 (651.3-683.0) | 699.8 (663.8-724.2) | not run |
+
+Source: `bench/results/linux-x86-c4/ablation-20261212T050716Z.json` (commit `e98fb53b3583`, 2026-12-12T05:07:16Z); times are milliseconds, median (min-max) of 5 runs after 1 warm-up.
+The 1-minute load average stayed at or below 1.5 before every run of every measured cell.
+<!-- /bench:linux-ablation-pruning -->
+
+### Linux x86: ablation, optimizer rules
+
+<!-- bench:linux-ablation-rules -->
+| Rule switched off | Query | quarry, all rules | quarry, rule off |
+|---|---|---|---|
+| `prune_columns` | Q1 | 1,336 (1,334-1,459) | 1,994 (1,980-2,034) |
+| `prune_columns` | Q3 | 809.9 (804.6-823.9) | 2,597 (2,563-2,607) |
+| `prune_columns` | Q5 | 1,306 (1,287-1,347) | 3,555 (3,509-3,564) |
+| `prune_columns` | Q6 | 673.3 (652.6-693.8) | 1,618 (1,606-1,696) |
+| `order_joins` | Q3 | 809.9 (804.6-823.9) | 808.2 (803.7-820.6) |
+| `order_joins` | Q5 | 1,306 (1,287-1,347) | 1,265 (1,215-1,270) |
+
+Source: `bench/results/linux-x86-c4/ablation-20261212T050716Z.json` (commit `e98fb53b3583`, 2026-12-12T05:07:16Z); times are milliseconds, median (min-max) of 5 runs after 1 warm-up.
+The 1-minute load average stayed at or below 1.5 before every run of every measured cell.
+<!-- /bench:linux-ablation-rules -->
+
+### Linux x86: cost of spilling
+
+<!-- bench:linux-spill -->
+| Query | Memory limit (MB) | Time (ms) | Spilled (MB) | Operator pool peak (MB) | Peak RSS (MB) |
+|---|---|---|---|---|---|
+| Q3 | unlimited | 802.1 (795.2-830.5) | 0.00 | 27.20 | 1,493.37 |
+| Q3 | 256MB | 826.6 (816.1-835.7) | 0.00 | 29.12 | 1,493.37 |
+| Q3 | 64MB | 852.0 (837.0-917.8) | 0.00 | 29.12 | 1,493.37 |
+| Q3 | 16MB | 3,157 (3,103-3,228) | 102.98 | 9.68 | 1,493.37 |
+| Q5 | unlimited | 1,318 (1,295-1,327) | 0.00 | 58.76 | 1,493.37 |
+| Q5 | 256MB | 1,317 (1,312-1,389) | 0.00 | 57.05 | 1,493.37 |
+| Q5 | 64MB | 1,348 (1,316-1,352) | 0.00 | 57.05 | 1,493.37 |
+| Q5 | 16MB | 14,269 (14,113-14,385) | 128.18 | 17.09 | 1,493.37 |
+| High-cardinality aggregate | unlimited | 817.6 (794.8-825.1) | 0.00 | 154.14 | 1,493.37 |
+| High-cardinality aggregate | 256MB | 837.0 (824.6-841.8) | 0.00 | 154.14 | 1,493.37 |
+| High-cardinality aggregate | 64MB | 1,667 (1,635-1,679) | 37.54 | 43.03 | 1,493.37 |
+| High-cardinality aggregate | 16MB | 1,574 (1,566-1,636) | 37.55 | 10.79 | 1,493.37 |
+
+The limit bounds operator state, not the Parquet reader's row-group buffers, so peak RSS stays above it. The operator pool peak is what the query's operators allocated through Arrow's memory pool: the hash tables' storage (key index, key arena, aggregate states, join chains), sort and build-row buffers, spill buffers, batches read back from spill files and expression temporaries. It excludes the Parquet reader's row-group buffers (their own pool), the result table, and the strings that MIN and MAX of a VARCHAR hold (docs/design/0006-memory-and-spill.md). The limit and the three sizes are in the same unit, MB of 10^6 bytes, as `--memory-limit` counts them. A join's build rows are charged once, but a join makes a second copy of them when it concatenates its build side, and that copy can sit in the operator pool, so the pool peak can pass the limit: Q5 at 16MB is above it (known issue in the CHANGELOG). A refused cell is the result of that cell.
+
+Source: `bench/results/linux-x86-c4/spill-20261212T054805Z.json` (commit `e98fb53b3583`, 2026-12-12T05:48:05Z); times are milliseconds, median (min-max) of 5 runs after 1 warm-up.
+The 1-minute load average stayed at or below 1.5 before every run of every measured cell.
+<!-- /bench:linux-spill -->
