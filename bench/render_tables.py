@@ -9,7 +9,8 @@ is replaced. A number in prose is written `<!-- n:NAME -->value<!-- /n -->`; the
 by what the results say (build_facts), and --check fails on one that no result produces. Each table is rendered from the newest result file of one suite in bench/results/
 (the file name carries the UTC time), and names that file under the table. The smoke suite is never
 rendered, and neither is a result recorded without waiting for the load average (--no-load-wait).
-A table whose suite has no result says so.
+A table whose suite has no result says so. A `linux-` table is the table of the same name rendered from
+bench/results/linux-x86-c4/ instead, and an `n:linux.` number comes from there too.
 
 Exit status: 0 done or in sync, 1 --check found a difference or a marker is unknown, 2 usage.
 """
@@ -23,6 +24,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path("bench/results")
+# The results of the one session on Linux x86 (docs/benchmarks.md, "Addendum: one run on Linux x86"). They
+# are rendered only into the `linux-` tables and the `linux.` prose numbers: newest() does not look into
+# subdirectories, so no Linux file can reach a table of the M2.
+LINUX = RESULTS / "linux-x86-c4"
 def doc_files(root):
     """Every document whose numbers are checked: the README and everything under docs/ (the design
     records and the operations guide included)."""
@@ -115,8 +120,8 @@ def flagged(document, group):
     return text
 
 
-def render_environment(root):
-    found = newest(root, "main")
+def render_environment(root, directory=RESULTS):
+    found = newest(root, "main", directory)
     if not found:
         return NO_RESULT
     path, d = found
@@ -132,8 +137,8 @@ def render_environment(root):
     )
 
 
-def render_main(root):
-    found = newest(root, "main")
+def render_main(root, directory=RESULTS):
+    found = newest(root, "main", directory)
     if not found:
         return NO_RESULT
     path, d = found
@@ -163,8 +168,8 @@ def render_main(root):
     )
 
 
-def render_memory(root):
-    found = newest(root, "main")
+def render_memory(root, directory=RESULTS):
+    found = newest(root, "main", directory)
     if not found:
         return NO_RESULT
     path, d = found
@@ -203,8 +208,8 @@ def render_memory(root):
     )
 
 
-def render_batch(root):
-    found = newest(root, "ablation")
+def render_batch(root, directory=RESULTS):
+    found = newest(root, "ablation", directory)
     if not found:
         return NO_RESULT
     path, d = found
@@ -220,8 +225,8 @@ def render_batch(root):
     )
 
 
-def render_pruning(root):
-    found = newest(root, "ablation")
+def render_pruning(root, directory=RESULTS):
+    found = newest(root, "ablation", directory)
     if not found:
         return NO_RESULT
     path, d = found
@@ -239,8 +244,8 @@ def render_pruning(root):
     return "\n".join([table(header, rows), "", source_line(path, d), flagged(d, "pruning")])
 
 
-def render_rules(root):
-    found = newest(root, "ablation")
+def render_rules(root, directory=RESULTS):
+    found = newest(root, "ablation", directory)
     if not found:
         return NO_RESULT
     path, d = found
@@ -256,8 +261,8 @@ def render_rules(root):
     )
 
 
-def render_spill(root):
-    found = newest(root, "spill")
+def render_spill(root, directory=RESULTS):
+    found = newest(root, "spill", directory)
     if not found:
         return NO_RESULT
     path, d = found
@@ -476,6 +481,9 @@ def build_facts(root):
         rows = found[1].get("data", {}).get("default", {}).get("lineitem_rows")
         if rows is not None:
             facts["data.lineitem_rows"] = comma(rows)
+    found = newest(root, "main", LINUX)
+    if found:
+        add_main_facts(facts, "linux.main.", found[1])
     found = newest(root, "main", BEFORE_RESULTS)
     if found:
         add_main_facts(facts, "before.main.", found[1])
@@ -564,6 +572,13 @@ BLOCKS = {
     "spill": render_spill,
     "fix-wave": render_fix_wave,
 }
+# Each table of the M2 has a twin that renders the same suite from the Linux results.
+BLOCKS.update(
+    {
+        f"linux-{name}": (lambda root, render=BLOCKS[name]: render(root, LINUX))
+        for name in ("environment", "main", "memory", "ablation-batch", "ablation-pruning", "ablation-rules", "spill")
+    }
+)
 MARKER = re.compile(r"(<!-- bench:([a-z-]+) -->\n)(.*?)\n?(<!-- /bench:\2 -->)", re.DOTALL)
 
 

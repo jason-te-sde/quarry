@@ -1,0 +1,48 @@
+Checks made on the Linux machine after both sessions had ended, and on the M2's data files. None of
+them is a measured run of the protocol.
+
+== The M2's SF1 files (the ones its tables read), by scripts outside the repository, with the DuckDB of uv.lock
+(per file: rows, an order-insensitive hash of every row, row groups, size in bytes, writer)
+sf1/customer.parquet rows=150000 content=6248862289469656837 row_groups=2 size=12317145 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/lineitem.parquet rows=6001215 content=340647416945014523 row_groups=49 size=205471331 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/nation.parquet rows=25 content=12862258668257100310 row_groups=1 size=2434 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/orders.parquet rows=1500000 content=11900464674735451779 row_groups=13 size=56103853 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/part.parquet rows=200000 content=11186989867035468231 row_groups=2 size=6312755 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/partsupp.parquet rows=800000 content=18221037491423187864 row_groups=7 size=42378461 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/region.parquet rows=5 content=425936097363402353 row_groups=1 size=1069 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/supplier.parquet rows=10000 content=11735409361440184031 row_groups=1 size=792417 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/customer.parquet rows=150000 content=6248862289469656837 row_groups=2 size=12317145 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/lineitem.parquet rows=6001215 content=340647416945014523 row_groups=49 size=206730490 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/nation.parquet rows=25 content=12862258668257100310 row_groups=1 size=2434 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/orders.parquet rows=1500000 content=11900464674735451779 row_groups=13 size=56103853 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/part.parquet rows=200000 content=11186989867035468231 row_groups=2 size=6312755 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/partsupp.parquet rows=800000 content=18221037491423187864 row_groups=7 size=42378461 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/region.parquet rows=5 content=425936097363402353 row_groups=1 size=1069 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/supplier.parquet rows=10000 content=11735409361440184031 row_groups=1 size=792417 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+
+== The Linux machine's SF1 files, the same check
+sf1/customer.parquet rows=150000 content=6248862289469656837 row_groups=2 size=12318884 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/lineitem.parquet rows=6001215 content=340647416945014523 row_groups=49 size=205482956 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/nation.parquet rows=25 content=12862258668257100310 row_groups=1 size=2440 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/orders.parquet rows=1500000 content=11900464674735451779 row_groups=13 size=56102553 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/part.parquet rows=200000 content=11186989867035468231 row_groups=2 size=6322812 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/partsupp.parquet rows=800000 content=18221037491423187864 row_groups=7 size=42339286 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/region.parquet rows=5 content=425936097363402353 row_groups=1 size=1065 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1/supplier.parquet rows=10000 content=11735409361440184031 row_groups=1 size=792375 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/customer.parquet rows=150000 content=6248862289469656837 row_groups=2 size=12318884 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/lineitem.parquet rows=6001215 content=340647416945014523 row_groups=49 size=206820897 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/nation.parquet rows=25 content=12862258668257100310 row_groups=1 size=2440 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/orders.parquet rows=1500000 content=11900464674735451779 row_groups=13 size=56102553 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/part.parquet rows=200000 content=11186989867035468231 row_groups=2 size=6322812 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/partsupp.parquet rows=800000 content=18221037491423187864 row_groups=7 size=42339286 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/region.parquet rows=5 content=425936097363402353 row_groups=1 size=1065 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+sf1-sorted/supplier.parquet rows=10000 content=11735409361440184031 row_groups=1 size=792375 created_by=DuckDB version v2.0.1 (build 8d78114e90)
+
+== Where quarry's peak RSS comes from on Linux: Q6 at SF1 run once through --timing-json, from three parents
+-- from bash (small parent):
+peak_rss_bytes 31862784
+-- from python3 that holds 1 GiB before it starts quarry:
+peak_rss_bytes 1085669376
+-- from a small python3 parent that samples the quarry process's VmHWM in /proc/<pid>/status:
+VmHWM bytes (sampled) 33796096 ru_maxrss-based peak_rss_bytes 33796096
+6.8.0-149-generic

@@ -201,6 +201,11 @@ from before the join-estimate fix (kept under `bench/results/before-join-estimat
 whole-branch review (`bench/results/before-review-fixes/`, with the comparison) are in
 [docs/benchmarks.md](docs/benchmarks.md#results).
 
+The same three suites were also run once on a Linux x86 machine with 4 dedicated vCPUs, where quarry is
+again slower than single-threaded DuckDB on all four queries. That run is a separate measurement of a
+different machine and is reported on its own in [docs/benchmarks.md](docs/benchmarks.md#linux-x86); none
+of its numbers is in this file.
+
 What each optimizer rule is worth, with the rule switched off:
 
 <!-- bench:ablation-rules -->

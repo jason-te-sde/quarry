@@ -179,6 +179,44 @@ class RenderTablesTest(unittest.TestCase):
         self.readme.write_text("It took 113 s to build. <!-- obs: timed once by hand -->\n")
         self.assertEqual(self.run_tables("--check"), 0)
 
+    def linux_result(self, name, document):
+        directory = self.root / "bench" / "results" / "linux-x86-c4"
+        directory.mkdir(exist_ok=True)
+        (directory / name).write_text(json.dumps(document))
+
+    def test_the_linux_tables_read_only_the_linux_results_and_name_their_file(self):
+        self.result("main-20260101T000000Z.json", main_result(25.0))
+        self.linux_result("main-20260102T000000Z.json", main_result(40.0))
+        self.readme.write_text(
+            "<!-- bench:main -->\n<!-- /bench:main -->\n\n<!-- bench:linux-main -->\n<!-- /bench:linux-main -->\n"
+        )
+        self.assertEqual(self.run_tables(), 0)
+        m2, linux = self.readme.read_text().split("<!-- bench:linux-main -->")
+        self.assertIn("| Q1 | 25.0 (24.0-26.0) | 10.0 (9.0-11.0) | 5.0 (4.0-6.0) | 2.50 |", m2)
+        self.assertIn("Source: `bench/results/main-20260101T000000Z.json`", m2)
+        self.assertIn("| Q1 | 40.0 (39.0-41.0) | 10.0 (9.0-11.0) | 5.0 (4.0-6.0) | 4.00 |", linux)
+        self.assertIn("Source: `bench/results/linux-x86-c4/main-20260102T000000Z.json`", linux)
+
+    def test_a_linux_result_alone_leaves_the_m2_tables_without_a_result(self):
+        self.linux_result("main-20260102T000000Z.json", main_result(40.0))
+        self.assertEqual(self.run_tables(), 0)
+        self.assertIn("No result is committed", self.readme.read_text())
+
+    def test_every_m2_table_has_a_linux_twin(self):
+        for name in ("environment", "main", "memory", "ablation-batch", "ablation-pruning", "ablation-rules", "spill"):
+            self.assertIn(f"linux-{name}", render_tables.BLOCKS, f"no linux-{name} among {sorted(render_tables.BLOCKS)}")
+
+    def test_a_linux_prose_number_is_rendered_from_the_linux_result_and_an_m2_one_from_the_m2_result(self):
+        self.result("main-20260101T000000Z.json", main_result(25.0))
+        self.linux_result("main-20260102T000000Z.json", main_result(40.0))
+        self.readme.write_text(
+            "M2 <!-- n:main.q1.ratio -->0<!-- /n -->, Linux <!-- n:linux.main.q1.ratio -->0<!-- /n -->.\n"
+        )
+        self.assertEqual(self.run_tables(), 0)
+        text = self.readme.read_text()
+        self.assertIn("<!-- n:main.q1.ratio -->2.50<!-- /n -->", text)
+        self.assertIn("<!-- n:linux.main.q1.ratio -->4.00<!-- /n -->", text)
+
     def test_an_unknown_table_is_an_error(self):
         self.readme.write_text("<!-- bench:nope -->\n<!-- /bench:nope -->\n")
         self.assertEqual(self.run_tables(), 1)

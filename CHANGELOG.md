@@ -7,6 +7,23 @@ a minor release may change the SQL it accepts, the library API and the command l
 
 ## [Unreleased]
 
+### Added
+
+- One session of the `main`, `ablation` and `spill` suites on Linux x86 (a 4-vCPU DigitalOcean c-4,
+  Ubuntu 24.04, clang 18), under a protocol addendum committed before the run, with its result files in
+  `bench/results/linux-x86-c4/` and its own section in `docs/benchmarks.md`. The renderer has a `linux-`
+  twin of every table of the M2, and never mixes the two.
+
+### Known issues
+
+- On Linux, the peak RSS that `quarry query --timing-json` reports (from `getrusage`) starts from the
+  size of the process that started quarry, so under a large parent, such as the benchmark harness, it is
+  the parent's size and not quarry's peak. macOS is not affected. The figures are in the Linux section of
+  `docs/benchmarks.md`.
+- `scripts/build_arrow.sh` runs `cmake --install --parallel`, which CMake 3.28 (Ubuntu 24.04's) refuses,
+  although the README asks for CMake 3.25. Use CMake 4.4.3 (`uv tool install cmake==4.4.3`), the version
+  the CI pins: its comments record that CMake 4.5 rejects the Boost that Arrow bundles.
+
 ## [0.1.1] - 2026-11-22
 
 ### Fixed

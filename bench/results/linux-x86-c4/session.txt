@@ -1,0 +1,225 @@
+== date
+2026-12-12 05:05:31 UTC
+== commit
+e98fb53b3583efcf0b2f45f4e6d7f450ea3127e6
+git diff --quiet v0.1.1 HEAD -- (engine, harness, build scripts, lock): succeeded
+== lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           40 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               GenuineIntel
+BIOS Vendor ID:                          QEMU
+Model name:                              Intel(R) Xeon(R) Platinum 8168 CPU @ 2.70GHz
+BIOS Model name:                         pc-i440fx-6.1  CPU @ 2.0GHz
+BIOS CPU family:                         1
+CPU family:                              6
+Model:                                   85
+Thread(s) per core:                      1
+Core(s) per socket:                      4
+Socket(s):                               1
+Stepping:                                4
+BogoMIPS:                                5387.34
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault pti ssbd ibrs ibpb tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap clflushopt clwb avx512cd avx512bw avx512vl xsaveopt xsavec xgetbv1 arat vnmi pku ospke md_clear
+Virtualization:                          VT-x
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L1d cache:                               128 KiB (4 instances)
+L1i cache:                               128 KiB (4 instances)
+L2 cache:                                16 MiB (4 instances)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+Vulnerability Gather data sampling:      Unknown: Dependent on hypervisor status
+Vulnerability Indirect target selection: Mitigation; Aligned branch/return thunks
+Vulnerability Itlb multihit:             KVM: Mitigation: VMX disabled
+Vulnerability L1tf:                      Mitigation; PTE Inversion; VMX conditional cache flushes, SMT disabled
+Vulnerability Mds:                       Mitigation; Clear CPU buffers; SMT Host state unknown
+Vulnerability Meltdown:                  Mitigation; PTI
+Vulnerability Mmio stale data:           Vulnerable: Clear CPU buffers attempted, no microcode; SMT Host state unknown
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Mitigation; IBRS
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; IBRS; IBPB conditional; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI SW loop, KVM SW loop
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+== memory
+MemTotal:        8131776 kB
+SwapTotal:             0 kB
+== /etc/os-release
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+== uname -a
+Linux bench-quarry-shale-c4-r2 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:21:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+== the filesystem of the data and of the spill directory (/tmp)
+TARGET SOURCE    FSTYPE OPTIONS
+/      /dev/vda1 ext4   rw,relatime,discard,errors=remount-ro,commit=30
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        48G  4.1G   44G   9% /
+TARGET SOURCE    FSTYPE OPTIONS
+/      /dev/vda1 ext4   rw,relatime,discard,errors=remount-ro,commit=30
+== disks
+NAME     SIZE TYPE ROTA MODEL MOUNTPOINT
+vda       50G disk    1       
+├─vda1    49G part    1       /
+├─vda14    4M part    1       
+├─vda15  106M part    1       /boot/efi
+└─vda16  913M part    1       /boot
+vdb      488K disk    1       
+== compiler
+Ubuntu clang version 18.1.3 (1ubuntu1)
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/bin
+Selected GCC installation: /usr/bin/../lib/gcc/x86_64-linux-gnu/14
+== cmake, ninja, uv
+cmake version 4.4.3
+1.11.1
+uv 0.12.19 (x86_64-unknown-linux-gnu)
+== Arrow build record
+arrow_version: 26.0.1
+compiler: Ubuntu clang version 18.1.3 (1ubuntu1)
+compiler_id: clang-18
+build_seconds: 444
+flags:
+  -DCMAKE_BUILD_TYPE=Release
+  -DARROW_BUILD_STATIC=ON
+  -DARROW_BUILD_SHARED=OFF
+  -DARROW_PARQUET=ON
+  -DARROW_IPC=ON
+  -DARROW_WITH_SNAPPY=ON
+  -DARROW_WITH_ZSTD=ON
+  -DARROW_COMPUTE=OFF
+  -DARROW_CSV=OFF
+  -DARROW_JSON=OFF
+  -DARROW_DATASET=OFF
+  -DARROW_FILESYSTEM=OFF
+  -DARROW_JEMALLOC=OFF
+  -DARROW_MIMALLOC=OFF
+  -DARROW_DEPENDENCY_SOURCE=BUNDLED
+libraries:
+  lib/libarrow.a
+  lib/libarrow_bundled_dependencies.a
+  lib/libparquet.a
+== data (sha256sum)
+baeb3e438300f5a4100d587e01db02f2c49d7944491b0657a6d33cdfbf3bb20d  sf1-sorted/customer.parquet
+ce6e09540f0a8c3ccbc5fe265901654d0f500bd78a67378aa19f36df1fca956e  sf1-sorted/lineitem.parquet
+2691f593cf7600abc8345e53e7ad7c63ac5c7fcfa92b4f648543fb1340448e89  sf1-sorted/nation.parquet
+2da092f8a3c2beae910f21e7d2aeb48a3d188d1526d48cc60815fe905bcce5a6  sf1-sorted/orders.parquet
+7446e5b5d31e9adccc4a4ccf14d4156ad5c39af157b95a0ce7afb3a7416e0bc5  sf1-sorted/part.parquet
+b7f75f60163d7c90b24667f3d884fe656859e5033b44ba66ef5c2a2ce4a01ad5  sf1-sorted/partsupp.parquet
+e367d4e8ceaa923e98c5253acfb7bfa61c9e734b1b266da2dc85db764866a254  sf1-sorted/region.parquet
+d6ddfc0bba4c2a865c0f0b5ddaf281d295cb822056445a767268a334331645a9  sf1-sorted/supplier.parquet
+baeb3e438300f5a4100d587e01db02f2c49d7944491b0657a6d33cdfbf3bb20d  sf1/customer.parquet
+bc264e5ace252bb92776eada97c1dbf2244dbc9c587423b7e98a8f3b3ec4b9b4  sf1/lineitem.parquet
+2691f593cf7600abc8345e53e7ad7c63ac5c7fcfa92b4f648543fb1340448e89  sf1/nation.parquet
+2da092f8a3c2beae910f21e7d2aeb48a3d188d1526d48cc60815fe905bcce5a6  sf1/orders.parquet
+7446e5b5d31e9adccc4a4ccf14d4156ad5c39af157b95a0ce7afb3a7416e0bc5  sf1/part.parquet
+b7f75f60163d7c90b24667f3d884fe656859e5033b44ba66ef5c2a2ce4a01ad5  sf1/partsupp.parquet
+e367d4e8ceaa923e98c5253acfb7bfa61c9e734b1b266da2dc85db764866a254  sf1/region.parquet
+d6ddfc0bba4c2a865c0f0b5ddaf281d295cb822056445a767268a334331645a9  sf1/supplier.parquet
+== services running
+cron.service               loaded active running Regular background program processing daemon
+dbus.service               loaded active running D-Bus System Message Bus
+droplet-agent.service      loaded active running The DigitalOcean Droplet Agent
+getty@tty1.service         loaded active running Getty on tty1
+ModemManager.service       loaded active running Modem Manager
+multipathd.service         loaded active running Device-Mapper Multipath Device Controller
+polkit.service             loaded active running Authorization Manager
+rsyslog.service            loaded active running System Logging Service
+serial-getty@ttyS0.service loaded active running Serial Getty on ttyS0
+ssh.service                loaded active running OpenBSD Secure Shell server
+systemd-journald.service   loaded active running Journal Service
+systemd-logind.service     loaded active running User Login Management
+systemd-networkd.service   loaded active running Network Configuration
+systemd-resolved.service   loaded active running Network Name Resolution
+systemd-timesyncd.service  loaded active running Network Time Synchronization
+systemd-udevd.service      loaded active running Rule-based Manager for Device Events and Files
+udisks2.service            loaded active running Disk Manager
+user@0.service             loaded active running User Manager for UID 0
+== timers
+Sat 2026-12-12 05:10:00 UTC  4min 28s Sat 2026-12-12 05:00:19 UTC    5min ago sysstat-collect.timer          sysstat-collect.service
+Sat 2026-12-12 06:05:15 UTC     59min Sat 2026-12-12 05:04:28 UTC 1min 2s ago droplet-agent-update.timer     droplet-agent-update.service
+Sun 2026-12-13 00:00:00 UTC       18h -                                     - dpkg-db-backup.timer           dpkg-db-backup.service
+Sun 2026-12-13 00:00:00 UTC       18h -                                     - logrotate.timer                logrotate.service
+Sun 2026-12-13 00:07:00 UTC       19h -                                     - sysstat-summary.timer          sysstat-summary.service
+Sun 2026-12-13 03:10:38 UTC       22h -                                     - e2scrub_all.timer              e2scrub_all.service
+Sun 2026-12-13 04:55:14 UTC       23h Sat 2026-12-12 04:55:14 UTC   10min ago update-notifier-download.timer update-notifier-download.service
+Sun 2026-12-13 05:05:15 UTC       23h Sat 2026-12-12 05:05:15 UTC     16s ago systemd-tmpfiles-clean.timer   systemd-tmpfiles-clean.service
+Sun 2026-12-13 07:12:39 UTC  1 day 2h -                                     - man-db.timer                   man-db.service
+Mon 2026-12-14 00:43:59 UTC 1 day 19h -                                     - fstrim.timer                   fstrim.service
+Fri 2026-12-18 12:13:50 UTC    6 days -                                     - update-notifier-motd.timer     update-notifier-motd.service
+-                                   - -                                     - apport-autoreport.timer        apport-autoreport.service
+-                                   - -                                     - snapd.snap-repair.timer        snapd.snap-repair.service
+-                                   - -                                     - ua-timer.timer                 ua-timer.service
+== suite main
+command: uv run bench/run_bench.py --suite main --data bench/data/sf1
+start: 2026-12-12 05:05:31 UTC
+load at start: 4.98 4.21 2.44 1/173 16876
+cpu at start: cpu  245454 299 18494 91883 10477 0 133 32 0 0
+processes by CPU at start:
+    PID COMMAND         %CPU   RSS
+      1 systemd          0.8 13968
+    257 jbd2/vda1-8      0.3     0
+     17 rcu_preempt      0.1     0
+    145 kworker/0:1H-kb  0.1     0
+     82 kworker/u8:2-ex  0.1     0
+    910 dbus-daemon      0.1  5588
+     38 kworker/3:0H-kb  0.0     0
+exit status: 0
+end: 2026-12-12 05:07:16 UTC
+cpu at end: cpu  249681 299 18887 129218 10480 0 136 32 0 0
+
+== suite ablation
+command: uv run bench/run_bench.py --suite ablation --data bench/data/sf1
+start: 2026-12-12 05:07:16 UTC
+load at start: 1.34 3.08 2.21 1/173 17314
+cpu at start: cpu  249681 299 18887 129219 10480 0 136 32 0 0
+processes by CPU at start:
+    PID COMMAND         %CPU   RSS
+      1 systemd          0.7 13968
+    257 jbd2/vda1-8      0.3     0
+     17 rcu_preempt      0.1     0
+    145 kworker/0:1H-kb  0.1     0
+     82 kworker/u8:2-ex  0.0     0
+    910 dbus-daemon      0.0  5588
+     38 kworker/3:0H-kb  0.0     0
+exit status: 0
+end: 2026-12-12 05:48:05 UTC
+cpu at end: cpu  494005 299 21773 861111 10524 0 165 39 0 0
+
+== suite spill
+command: uv run bench/run_bench.py --suite spill --data bench/data/sf1
+start: 2026-12-12 05:48:05 UTC
+load at start: 0.94 0.98 1.05 1/167 21717
+cpu at start: cpu  494005 299 21774 861112 10524 0 165 39 0 0
+processes by CPU at start:
+    PID COMMAND         %CPU   RSS
+      1 systemd          0.2 13968
+    257 jbd2/vda1-8      0.0     0
+  20809 kworker/1:2-eve  0.0     0
+     17 rcu_preempt      0.0     0
+    910 dbus-daemon      0.0  5588
+    145 kworker/0:1H-kb  0.0     0
+     82 kworker/u8:2-ex  0.0     0
+exit status: 0
+end: 2026-12-12 05:52:23 UTC
+cpu at end: cpu  518135 299 23678 938028 10540 0 171 40 0 0
+
+== ALL DONE 2026-12-12 05:52:23 UTC
