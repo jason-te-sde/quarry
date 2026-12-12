@@ -419,13 +419,13 @@ own result file:
 | Q5 | <!-- n:main.q5.ratio -->6.29<!-- /n --> | <!-- n:linux.main.q5.ratio -->6.69<!-- /n --> |
 | Q6 | <!-- n:main.q6.ratio -->6.05<!-- /n --> | <!-- n:linux.main.q6.ratio -->7.24<!-- /n --> |
 
-The ratio is higher on the Linux machine for every query, so the gap to DuckDB is not an artefact of
-one machine; why it is wider there was not examined. The ablation keeps the M2's shape: switching off
+Since quarry is slower on both machines, the gap to DuckDB is not an artefact of one machine. The ratio is
+higher on the Linux machine for every query; why it is wider there was not examined. The ablation keeps the M2's shape: switching off
 `prune_columns` slows every query; row-group pruning cuts Q6 on the sorted export by a factor of about
 five and makes no clear difference to Q1 or on dbgen's order, where the ranges overlap; and Q5 with
 `order_joins` off is still faster than with it on (the ranges do not overlap), so the join-order limit
-stated in the README holds on both machines. The spill table keeps its shape too: the same
-bytes spilled at every limit, and the same operator pool peaks.
+stated in the README holds on both machines. The spill table keeps its shape too: at every limit the bytes
+spilled and the operator pool peaks are the M2's.
 
 **What differs from the addendum, and what was found.**
 
@@ -434,23 +434,29 @@ bytes spilled at every limit, and the same operator pool peaks.
   tables and its test. `git diff --quiet ebb1340 e98fb53 -- . ':!bench/render_tables.py' ':!bench/test_render_tables.py'`
   succeeds, and the session's own check that the engine, tools, harness, build scripts and lock file are
   those of v0.1.1 passed (`session.txt`). Neither file runs during a measurement. The addendum was
-  committed three days before the run.
+  committed 2 days and 20 hours before the run.
 - **CMake.** `scripts/build_arrow.sh` installs Arrow with `cmake --install --parallel`, which the CMake
   of Ubuntu 24.04 (3.28.3) refuses. Every build used CMake 4.4.3 from PyPI instead, the version the
   macOS CI job pins for that script. The addendum did not name a CMake version.
 - **The data.** The SF1 files made on the machine are not byte-identical to the M2's, but every one of
   the 16 has the same row count, the same row groups and the same hash over all its rows; only the
-  encoded bytes differ (`checks.txt`).
+  encoded bytes differ. The addendum said the session record would make this comparison; it is in
+  `checks.txt` instead, made after the session.
 - **A quiet machine.** No cell ran with the load average above the threshold, and the hypervisor took
-  at most 0.001% of the CPU time over a suite (`session.txt`). <!-- obs: steal share from the /proc/stat lines that session.txt records before and after each suite -->
+  at most 0.001% of the CPU time over a suite (`session.txt`). The `main` suite started at a load of
+  4.98 left by the build; by the first timed execution, after the correctness check, the harness read
+  1.45 and did not wait. Two timers that the addendum did not list stayed active, `sysstat-collect`
+  (every ten minutes) and `droplet-agent-update`, with the DigitalOcean agent's service; the session
+  record lists them. <!-- obs: steal share from the /proc/stat lines that session.txt records before and after each suite -->
 - **Peak RSS on Linux is not the cell's peak.** quarry and the DuckDB worker read their peak RSS from
   `getrusage` (`ru_maxrss`). On Linux that figure starts from the size of the process that started them,
-  here the Python harness, so a cell whose own peak is smaller reports the harness's size instead.
+  here the harness, whose own size was not recorded, so a cell whose own peak is smaller reports that
+  size instead.
   Every quarry cell of the `main` result reports the same 164,507,648 bytes, equal to the DuckDB
   worker's idle figure, and every cell of the `spill` result 1,493,372,928 bytes. A test after the
   session (`checks.txt`) ran Q6 once from three parents: from a shell it reported 31,862,784 bytes,
   from a Python process holding 1 GiB 1,085,669,376 bytes, and from a small parent it reported the same
-  as the kernel's own high-water mark (`VmHWM`), 33,796,096 bytes. <!-- obs: checks.txt, the peak RSS test run on the machine after both sessions -->
+  as the kernel's own high-water mark (`VmHWM`), 33,796,096 bytes. <!-- obs: the result files, and checks.txt for the peak RSS test run on the machine after both sessions -->
   So the RSS columns of the Linux memory and spill tables are a floor set by the harness, and are not
   compared with anything. The two pool peaks are quarry's own counters and are unaffected: they equal
   the M2's. On the M2 the quarry peaks differ from query to query, from <!-- n:main.q6.rss -->26<!-- /n --> MiB for Q6 to

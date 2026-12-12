@@ -21,7 +21,8 @@ a minor release may change the SQL it accepts, the library API and the command l
   the parent's size and not quarry's peak. macOS is not affected. The figures are in the Linux section of
   `docs/benchmarks.md`.
 - `scripts/build_arrow.sh` runs `cmake --install --parallel`, which CMake 3.28 (Ubuntu 24.04's) refuses,
-  although the README asks for CMake 3.25. Use a newer CMake, such as `uv tool install cmake==4.4.3`.
+  although the README asks for CMake 3.25. Use CMake 4.4.3 (`uv tool install cmake==4.4.3`), the version
+  the CI pins: its comments record that CMake 4.5 rejects the Boost that Arrow bundles.
 
 ## [0.1.1] - 2026-11-22
 
