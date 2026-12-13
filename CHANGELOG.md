@@ -14,12 +14,19 @@ a minor release may change the SQL it accepts, the library API and the command l
   `bench/results/linux-x86-c4/` and its own section in `docs/benchmarks.md`. The renderer has a `linux-`
   twin of every table of the M2, and never mixes the two.
 
+### Fixed
+
+- On Linux, the peak RSS that `quarry query --timing-json` and the benchmark's DuckDB worker reported
+  (`getrusage`'s `ru_maxrss`) started from the size of the process that started them, because the kernel
+  keeps across `execve` the peak of the address space the process had before it. Under a large parent,
+  such as the benchmark harness, the figure was the parent's size and not the process's own peak. Both
+  now read `VmHWM` from `/proc/self/status` on Linux; macOS, which was not affected, still uses
+  `ru_maxrss`. The Linux results in `bench/results/linux-x86-c4/` were measured before the fix and keep
+  the floor, as the Linux section of `docs/benchmarks.md` says
+  ([#14](https://github.com/jason-te-sde/quarry/issues/14)).
+
 ### Known issues
 
-- On Linux, the peak RSS that `quarry query --timing-json` reports (from `getrusage`) starts from the
-  size of the process that started quarry, so under a large parent, such as the benchmark harness, it is
-  the parent's size and not quarry's peak. macOS is not affected. The figures are in the Linux section of
-  `docs/benchmarks.md`.
 - `scripts/build_arrow.sh` runs `cmake --install --parallel`, which CMake 3.28 (Ubuntu 24.04's) refuses,
   although the README asks for CMake 3.25. Use CMake 4.4.3 (`uv tool install cmake==4.4.3`), the version
   the CI pins: its comments record that CMake 4.5 rejects the Boost that Arrow bundles.

@@ -15,6 +15,7 @@
 #include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -152,14 +153,37 @@ int Usage(const std::string& message) {
   return kExitUsage;
 }
 
-// The process's peak resident set size in bytes (ru_maxrss is bytes on macOS, KiB elsewhere).
+// The process's peak resident set size in bytes, or 0 when it cannot be read.
+//
+// On Linux it is VmHWM from /proc/self/status, the peak of the address space execve gave this
+// process. getrusage's ru_maxrss is not used there: execve keeps in it the peak of the address
+// space the process had before, which holds its parent's memory, so under a large parent (the
+// benchmark harness) it reports at least the parent's size. Elsewhere it is ru_maxrss, which is
+// bytes on macOS and KiB on the others.
 int64_t PeakRssBytes() {
+#ifdef __linux__
+  std::ifstream status("/proc/self/status");
+  constexpr std::string_view kField = "VmHWM:";
+  std::string line;
+  while (std::getline(status, line)) {
+    if (line.compare(0, kField.size(), kField) != 0) continue;
+    const size_t digits = line.find_first_not_of(" \t", kField.size());
+    int64_t kib = 0;
+    if (digits == std::string::npos ||
+        std::from_chars(line.data() + digits, line.data() + line.size(), kib).ec != std::errc()) {
+      return 0;
+    }
+    return kib * 1024;  // the kernel writes it in kB, which are KiB
+  }
+  return 0;
+#else
   struct rusage usage = {};
   if (getrusage(RUSAGE_SELF, &usage) != 0) return 0;
 #ifdef __APPLE__
   return static_cast<int64_t>(usage.ru_maxrss);
 #else
   return static_cast<int64_t>(usage.ru_maxrss) * 1024;
+#endif
 #endif
 }
 
