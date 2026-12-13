@@ -441,6 +441,21 @@ class PeakRssTest(unittest.TestCase):
         )
         self.assert_own_peak(raw)
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "only Linux reads the peak from /proc/self/status")
+    def test_the_duckdb_worker_reads_its_peak_rss_whatever_its_process_name(self):
+        # /proc/self/status starts with the process's name, which is bytes and need not be ASCII.
+        code = (
+            "import sys\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "import duckdb_worker\n"
+            "with open('/proc/self/comm', 'wb') as comm:\n"
+            "    comm.write('w\\u00f6rker'.encode())\n"
+            "print(duckdb_worker.peak_rss_bytes())\n"
+        )
+        done = subprocess.run([sys.executable, "-c", code, str(REPO / "bench")], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertGreater(int(done.stdout), 0, "the worker could not read its peak RSS")
+
 
 if __name__ == "__main__":
     unittest.main()
