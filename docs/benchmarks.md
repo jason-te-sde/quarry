@@ -63,12 +63,20 @@ execution, then five measured executions, one after another, and the process exi
 reports the median, the minimum and the maximum of the five measured runs, in milliseconds, and
 keeps all five. The warm-up is never part of a statistic.
 
-Each cell also reports peak resident set size (`getrusage` `ru_maxrss`) for the whole process.
+Each cell also reports peak resident set size for the whole process (how it is read is below).
 quarry also reports the operator-pool peak and the scan-pool peak from its own memory pools
 (`pool_peak_bytes` and `scan_pool_peak_bytes`, the same two numbers `--explain-analyze` prints).
 The DuckDB figure includes the Python interpreter, the `duckdb` and `pyarrow` modules and the
 connection, so each DuckDB worker also reports its RSS just before its first query, and the
 tables show that idle figure next to the peak instead of subtracting it.
+
+On macOS the peak RSS is `getrusage`'s `ru_maxrss`. On Linux it is `VmHWM` from `/proc/self/status`,
+the peak of the address space that `execve` gave the process. Linux's `ru_maxrss` is not used there:
+resource usage is preserved across `execve` (`getrusage(2)`), and the kernel counts in it the peak of
+the address space the process had before `execve`, which holds its parent's memory (`exec_mmap()` in
+`fs/exec.c`), so a cell started by a large harness would report at least the harness's size. The
+Linux results of 2026-12-12 were measured before this change and read `ru_maxrss`
+([Linux x86](#linux-x86) says what that did to them).
 
 An execution that fails is the result of its cell, recorded with the error text. An execution that
 takes longer than 600 seconds is stopped and recorded as a timeout. Neither is retried or dropped. <!-- const: the harness limit in bench/run_bench.py -->
@@ -448,10 +456,10 @@ spilled and the operator pool peaks are the M2's.
   1.45 and did not wait. Two timers that the addendum did not list stayed active, `sysstat-collect`
   (every ten minutes) and `droplet-agent-update`, with the DigitalOcean agent's service; the session
   record lists them. <!-- obs: steal share from the /proc/stat lines that session.txt records before and after each suite -->
-- **Peak RSS on Linux is not the cell's peak.** quarry and the DuckDB worker read their peak RSS from
-  `getrusage` (`ru_maxrss`). On Linux that figure starts from the size of the process that started them,
-  here the harness, whose own size was not recorded, so a cell whose own peak is smaller reports that
-  size instead.
+- **Peak RSS in these results is not the cell's peak.** At the time of the session, quarry and the
+  DuckDB worker read their peak RSS from `getrusage` (`ru_maxrss`). On Linux that figure starts from the
+  size of the process that started them, here the harness, whose own size was not recorded, so a cell
+  whose own peak is smaller reports that size instead.
   Every quarry cell of the `main` result reports the same 164,507,648 bytes, equal to the DuckDB
   worker's idle figure, and every cell of the `spill` result 1,493,372,928 bytes. A test after the
   session (`checks.txt`) ran Q6 once from three parents: from a shell it reported 31,862,784 bytes,
@@ -461,6 +469,10 @@ spilled and the operator pool peaks are the M2's.
   compared with anything. The two pool peaks are quarry's own counters and are unaffected: they equal
   the M2's. On the M2 the quarry peaks differ from query to query, from <!-- n:main.q6.rss -->26<!-- /n --> MiB for Q6 to
   <!-- n:main.q5.rss -->125<!-- /n --> MiB for Q5, so no such floor shows in its tables.
+  Since the fix of [#14](https://github.com/jason-te-sde/quarry/issues/14), quarry and the DuckDB
+  worker read `VmHWM` on Linux, which starts afresh at `execve`
+  ([Process model and repetitions](#process-model-and-repetitions)). These result files were measured
+  before it and are left as they are, so their RSS columns stay a floor.
 
 ### Linux x86: environment
 

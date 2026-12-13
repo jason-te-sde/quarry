@@ -2,10 +2,11 @@
 
 Run from the repository root:  uv run python -m unittest discover -s bench -v
 
-Each test makes a scratch git repository holding only the committed TPC-H query files and an empty
-bench/results/, and points the script at it with --repo-root. The data (tests/data/tpch-sf0.01) and
-the quarry binary (tools/quarry in build/release, or in $QUARRY_BUILD_DIR) are the real ones, outside the
-scratch repository. A missing binary fails the tests; it does not skip them.
+Each test of the script makes a scratch git repository holding only the committed TPC-H query files and
+an empty bench/results/, and points the script at it with --repo-root. The data (tests/data/tpch-sf0.01)
+and the quarry binary (tools/quarry in build/release, or in $QUARRY_BUILD_DIR) are the real ones, outside
+the scratch repository. A missing binary fails the tests; it does not skip them. PeakRssTest runs quarry
+and the DuckDB worker directly, without the script, to check the peak RSS they report.
 """
 
 import json
@@ -386,6 +387,75 @@ class RunBenchTest(unittest.TestCase):
         raw = json.loads(out.read_text())
         self.assertTrue(raw["timed_out"])
         self.assertIsNone(raw["warmup"])
+
+
+# A parent that writes HELD bytes, so that all of them are resident, checks that its own peak RSS is at
+# least that, and then runs the command it is given and exits with the command's status.
+HELD = 2**30
+LARGE_PARENT = f"""
+import resource, subprocess, sys
+held = b"\\x01" * {HELD}
+peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+if peak < {HELD}:
+    sys.exit(f"the parent's own peak RSS is {{peak}} bytes, less than the {HELD} it holds")
+sys.exit(subprocess.run(sys.argv[1:]).returncode)
+"""
+
+
+class PeakRssTest(unittest.TestCase):
+    """The peak RSS a cell reports is its own process's, whatever the size of the process that started it.
+
+    The harness that starts every cell can be large (every cell of the Linux spill suite, which read
+    ru_maxrss, reported the same 1.49 GB), so a figure that included the parent would report the harness,
+    not the cell.
+    """
+
+    def setUp(self):
+        self.assertTrue(QUARRY.exists(), f"build quarry first: cmake --preset release && cmake --build --preset release ({QUARRY})")
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.sql = (REPO / "tests" / "tpch" / "queries" / "q6.sql").read_text()
+
+    def run_under_a_large_parent(self, command, out):
+        done = subprocess.run([sys.executable, "-c", LARGE_PARENT, *command], capture_output=True, text=True, timeout=300)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(out.read_text())
+
+    def assert_own_peak(self, raw):
+        self.assertGreater(raw["idle_rss_bytes"], 0, raw)
+        self.assertLessEqual(raw["idle_rss_bytes"], raw["peak_rss_bytes"], raw)
+        self.assertLess(raw["peak_rss_bytes"], HELD, f"the peak RSS includes the parent's: {raw}")
+
+    def test_quarry_reports_its_own_peak_rss_under_a_large_parent(self):
+        out = Path(self.temp.name) / "quarry.json"
+        raw = self.run_under_a_large_parent(
+            [str(QUARRY), "query", "--data", str(DATA), "-c", self.sql, "--repeat", "1", "--timing-json", str(out)], out
+        )
+        self.assert_own_peak(raw)
+
+    def test_the_duckdb_worker_reports_its_own_peak_rss_under_a_large_parent(self):
+        out = Path(self.temp.name) / "worker.json"
+        raw = self.run_under_a_large_parent(
+            [sys.executable, str(REPO / "bench" / "duckdb_worker.py"), "--data", str(DATA), "--sql", self.sql,
+             "--repeat", "1", "--out", str(out)],
+            out,
+        )
+        self.assert_own_peak(raw)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "only Linux reads the peak from /proc/self/status")
+    def test_the_duckdb_worker_reads_its_peak_rss_whatever_its_process_name(self):
+        # /proc/self/status starts with the process's name, which is bytes and need not be ASCII.
+        code = (
+            "import sys\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "import duckdb_worker\n"
+            "with open('/proc/self/comm', 'wb') as comm:\n"
+            "    comm.write('w\\u00f6rker'.encode())\n"
+            "print(duckdb_worker.peak_rss_bytes())\n"
+        )
+        done = subprocess.run([sys.executable, "-c", code, str(REPO / "bench")], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertGreater(int(done.stdout), 0, "the worker could not read its peak RSS")
 
 
 if __name__ == "__main__":
