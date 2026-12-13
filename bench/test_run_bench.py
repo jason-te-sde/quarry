@@ -405,8 +405,9 @@ sys.exit(subprocess.run(sys.argv[1:]).returncode)
 class PeakRssTest(unittest.TestCase):
     """The peak RSS a cell reports is its own process's, whatever the size of the process that started it.
 
-    The harness that starts every cell can be large (it held 1.49 GB during the Linux spill suite), so a
-    figure that included the parent would report the harness, not the cell.
+    The harness that starts every cell can be large (every cell of the Linux spill suite, which read
+    ru_maxrss, reported the same 1.49 GB), so a figure that included the parent would report the harness,
+    not the cell.
     """
 
     def setUp(self):
