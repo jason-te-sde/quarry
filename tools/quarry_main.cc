@@ -157,9 +157,9 @@ int Usage(const std::string& message) {
 //
 // On Linux it is VmHWM from /proc/self/status, the peak of the address space execve gave this
 // process. getrusage's ru_maxrss is not used there: execve keeps in it the peak of the address
-// space the process had before, which holds its parent's memory, so under a large parent (the
-// benchmark harness) it reports at least the parent's size. Elsewhere it is ru_maxrss, which is
-// bytes on macOS and KiB on the others.
+// space the process had before, which holds its parent's memory (exec_mmap() in the kernel's
+// fs/exec.c; issue #14), so under a large parent (the benchmark harness) it reports at least the
+// parent's size. Elsewhere it is ru_maxrss, which is bytes on macOS and KiB on the others.
 int64_t PeakRssBytes() {
 #ifdef __linux__
   std::ifstream status("/proc/self/status");

@@ -24,13 +24,15 @@ def peak_rss_bytes():
 
     On Linux it is VmHWM from /proc/self/status, the peak of the address space execve gave this process.
     getrusage's ru_maxrss is not used there: execve keeps in it the peak of the address space the process
-    had before, which holds its parent's memory, so under the harness it reports at least the harness.
+    had before, which holds its parent's memory (exec_mmap() in the kernel's fs/exec.c; issue #14), so
+    under the harness it reports at least the harness. The file is read as bytes: its first line is the
+    process's name, which need not be ASCII.
     """
     if sys.platform.startswith("linux"):
         try:
-            with open("/proc/self/status", encoding="ascii") as status:
+            with open("/proc/self/status", "rb") as status:
                 for line in status:
-                    if line.startswith("VmHWM:"):
+                    if line.startswith(b"VmHWM:"):
                         return int(line.split()[1]) * 1024  # the kernel writes it in kB, which are KiB
         except (OSError, ValueError, IndexError):
             pass
