@@ -2,10 +2,11 @@
 
 Run from the repository root:  uv run python -m unittest discover -s bench -v
 
-Each test makes a scratch git repository holding only the committed TPC-H query files and an empty
-bench/results/, and points the script at it with --repo-root. The data (tests/data/tpch-sf0.01) and
-the quarry binary (tools/quarry in build/release, or in $QUARRY_BUILD_DIR) are the real ones, outside the
-scratch repository. A missing binary fails the tests; it does not skip them.
+Each test of the script makes a scratch git repository holding only the committed TPC-H query files and
+an empty bench/results/, and points the script at it with --repo-root. The data (tests/data/tpch-sf0.01)
+and the quarry binary (tools/quarry in build/release, or in $QUARRY_BUILD_DIR) are the real ones, outside
+the scratch repository. A missing binary fails the tests; it does not skip them. PeakRssTest runs quarry
+and the DuckDB worker directly, without the script, to check the peak RSS they report.
 """
 
 import json
@@ -420,9 +421,9 @@ class PeakRssTest(unittest.TestCase):
         return json.loads(out.read_text())
 
     def assert_own_peak(self, raw):
-        self.assertGreater(raw["idle_rss_bytes"], 0)
-        self.assertLessEqual(raw["idle_rss_bytes"], raw["peak_rss_bytes"])
-        self.assertLess(raw["peak_rss_bytes"], HELD, "the peak RSS includes the parent's")
+        self.assertGreater(raw["idle_rss_bytes"], 0, raw)
+        self.assertLessEqual(raw["idle_rss_bytes"], raw["peak_rss_bytes"], raw)
+        self.assertLess(raw["peak_rss_bytes"], HELD, f"the peak RSS includes the parent's: {raw}")
 
     def test_quarry_reports_its_own_peak_rss_under_a_large_parent(self):
         out = Path(self.temp.name) / "quarry.json"
