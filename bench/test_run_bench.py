@@ -388,5 +388,58 @@ class RunBenchTest(unittest.TestCase):
         self.assertIsNone(raw["warmup"])
 
 
+# A parent that writes HELD bytes, so that all of them are resident, checks that its own peak RSS is at
+# least that, and then runs the command it is given and exits with the command's status.
+HELD = 2**30
+LARGE_PARENT = f"""
+import resource, subprocess, sys
+held = b"\\x01" * {HELD}
+peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+if peak < {HELD}:
+    sys.exit(f"the parent's own peak RSS is {{peak}} bytes, less than the {HELD} it holds")
+sys.exit(subprocess.run(sys.argv[1:]).returncode)
+"""
+
+
+class PeakRssTest(unittest.TestCase):
+    """The peak RSS a cell reports is its own process's, whatever the size of the process that started it.
+
+    The harness that starts every cell can be large (it held 1.49 GB during the Linux spill suite), so a
+    figure that included the parent would report the harness, not the cell.
+    """
+
+    def setUp(self):
+        self.assertTrue(QUARRY.exists(), f"build quarry first: cmake --preset release && cmake --build --preset release ({QUARRY})")
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.sql = (REPO / "tests" / "tpch" / "queries" / "q6.sql").read_text()
+
+    def run_under_a_large_parent(self, command, out):
+        done = subprocess.run([sys.executable, "-c", LARGE_PARENT, *command], capture_output=True, text=True, timeout=300)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(out.read_text())
+
+    def assert_own_peak(self, raw):
+        self.assertGreater(raw["idle_rss_bytes"], 0)
+        self.assertLessEqual(raw["idle_rss_bytes"], raw["peak_rss_bytes"])
+        self.assertLess(raw["peak_rss_bytes"], HELD, "the peak RSS includes the parent's")
+
+    def test_quarry_reports_its_own_peak_rss_under_a_large_parent(self):
+        out = Path(self.temp.name) / "quarry.json"
+        raw = self.run_under_a_large_parent(
+            [str(QUARRY), "query", "--data", str(DATA), "-c", self.sql, "--repeat", "1", "--timing-json", str(out)], out
+        )
+        self.assert_own_peak(raw)
+
+    def test_the_duckdb_worker_reports_its_own_peak_rss_under_a_large_parent(self):
+        out = Path(self.temp.name) / "worker.json"
+        raw = self.run_under_a_large_parent(
+            [sys.executable, str(REPO / "bench" / "duckdb_worker.py"), "--data", str(DATA), "--sql", self.sql,
+             "--repeat", "1", "--out", str(out)],
+            out,
+        )
+        self.assert_own_peak(raw)
+
+
 if __name__ == "__main__":
     unittest.main()
