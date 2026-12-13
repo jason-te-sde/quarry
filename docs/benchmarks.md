@@ -456,10 +456,10 @@ spilled and the operator pool peaks are the M2's.
   1.45 and did not wait. Two timers that the addendum did not list stayed active, `sysstat-collect`
   (every ten minutes) and `droplet-agent-update`, with the DigitalOcean agent's service; the session
   record lists them. <!-- obs: steal share from the /proc/stat lines that session.txt records before and after each suite -->
-- **Peak RSS on Linux is not the cell's peak.** quarry and the DuckDB worker read their peak RSS from
-  `getrusage` (`ru_maxrss`). On Linux that figure starts from the size of the process that started them,
-  here the harness, whose own size was not recorded, so a cell whose own peak is smaller reports that
-  size instead.
+- **Peak RSS in these results is not the cell's peak.** At the time of the session, quarry and the
+  DuckDB worker read their peak RSS from `getrusage` (`ru_maxrss`). On Linux that figure starts from the
+  size of the process that started them, here the harness, whose own size was not recorded, so a cell
+  whose own peak is smaller reports that size instead.
   Every quarry cell of the `main` result reports the same 164,507,648 bytes, equal to the DuckDB
   worker's idle figure, and every cell of the `spill` result 1,493,372,928 bytes. A test after the
   session (`checks.txt`) ran Q6 once from three parents: from a shell it reported 31,862,784 bytes,
