@@ -3,6 +3,66 @@
 What tests quarry has, what each layer is there to catch, and what no layer covers. DuckDB, pinned
 in `uv.lock`, is the reference engine for everything that compares answers.
 
+## In short
+
+1. **Every result is compared with DuckDB's.** The four queries are checked cell by cell against
+   DuckDB's answers on the committed test data ([tests/tpch/tpch_test.cc](../tests/tpch/tpch_test.cc)),
+   and so are the SQL tests whose expected results were generated from DuckDB
+   ([tests/sql/results.test](../tests/sql/results.test)). A seeded generator of random tables and random
+   queries (filters, joins, aggregates, NULLs, extreme values, row groups to prune) runs each query on
+   both engines with random engine options and compares the results
+   ([tests/differential](../tests/differential), run on every push and, with many more seeds, nightly by
+   [nightly.yml](../.github/workflows/nightly.yml)).
+2. **The test suite can turn red.** Each of a set of deliberately injected defects (a selection vector
+   off by one, NULL treated as false, a decimal rescale one digit short, a hash probe that gives up at
+   a collision, a spill that loses its last batch, ...) is compiled in and must make the tests fail;
+   a CI job per defect asserts it ([scripts/run-flaws.sh](../scripts/run-flaws.sh), the table in
+   [the flaws matrix](#the-flaws-matrix)).
+3. **Memory has a limit, and what it covers is measured.** With `--memory-limit`, hash joins and hash
+   aggregations that do not fit spill to disk and return the same answer; a sort that does not fit
+   stops with an error that says what it needed. The hash tables' storage (key index, key arena,
+   aggregate states, join chains) is allocated from the query's memory pool, and a table pays for a
+   growth before it allocates it. The pool the operators allocate from stays within the limit plus a margin of 256 KiB <!-- const: the margin the tests assert --> for what the budget charges: for the TPC-H queries under a tiny limit
+   ([tests/tpch/tpch_budget_test.cc](../tests/tpch/tpch_budget_test.cc)) and for an aggregate with
+   600,000 groups and joins at several limits
+   ([tests/unit/exec/near_limit_test.cc](../tests/unit/exec/near_limit_test.cc), with its measured peaks in
+   [ADR 0006](design/0006-memory-and-spill.md#the-margin-and-how-it-is-measured)). What the limit covers and what it does not is under
+   [picking a memory limit](operations.md#picking-a-memory-limit).
+   Spilling itself is tested in [tests/unit/exec/spill_test.cc](../tests/unit/exec/spill_test.cc).
+4. **Where the time goes is measured, not guessed.** `--explain-analyze` prints the rows, batches, own
+   time and peak state of every operator, a sampling profile is attributed to the operators, and
+   [docs/where-time-goes.md](where-time-goes.md) ties each gap to DuckDB to a number. The tables
+   are rendered from the committed result files ([bench/render_tables.py](../bench/render_tables.py),
+   tested by [bench/test_render_tables.py](../bench/test_render_tables.py)) and the check that they
+   match runs in CI ([scripts/check-readme-numbers.sh](../scripts/check-readme-numbers.sh)).
+5. **The ablation covers batch size and three of the six rules.** The ablation times batch size and
+   switches off `prune_row_groups`, `prune_columns` and `order_joins`, one at a time, as the
+   specification asked ([batch size](benchmarks.md#ablation-batch-size),
+   [row-group pruning](benchmarks.md#ablation-row-group-pruning),
+   [rules](benchmarks.md#ablation-optimizer-rules)). `fold_constants`, `push_filters` and
+   `pick_build_side` are switchable too (`--disable-rule`). That every
+   rule can be switched off and the four queries still return DuckDB's answers is tested in
+   [tests/tpch/tpch_test.cc](../tests/tpch/tpch_test.cc); that a switch changes the plan, in
+   [tests/unit/planner/rules_test.cc](../tests/unit/planner/rules_test.cc) and
+   [tests/planner/plan_golden_test.cc](../tests/planner/plan_golden_test.cc).
+
+- **Answers.** The four queries at scale factor 0.01 equal DuckDB's, with decimals digit for digit
+  ([tests/tpch](../tests/tpch)); the same queries under a 64 KiB limit <!-- const: the budget test's limit -->, spilling, equal them too.
+- **Plans.** The plan chosen for each query is a golden file, so an optimizer change that alters a plan
+  nobody meant to alter fails a test ([tests/planner/plans](../tests/planner/plans)).
+- **Random queries.** The [differential test](#the-differential-test) runs seeded random
+  queries on random tables on quarry and DuckDB. Its generator is tested to keep producing every
+  feature, so it cannot decay into simple queries; the rules for comparing results (and the one
+  intended difference, the type name of `SUM` over integers) are written down.
+- **A suite that can fail.** The [flaws matrix](#the-flaws-matrix): every injected
+  defect must be caught.
+- **Hostile input.** libFuzzer targets for the parser and for whole queries
+  ([fuzz](../fuzz)) run in CI under AddressSanitizer and UndefinedBehaviorSanitizer, and the whole suite
+  runs under both.
+- **Repository rules.** Include direction between layers, no `arrow::compute` in quarry's own code
+  or objects, English only, no absolute paths ([scripts](../scripts) and
+  [tests/scripts](../tests/scripts)).
+
 ## The layers
 
 | Layer | Where | What it catches |

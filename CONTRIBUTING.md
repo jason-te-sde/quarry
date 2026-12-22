@@ -20,10 +20,17 @@ open a public issue.
 
 ## Building and testing
 
-You need a C++20 compiler (GCC 14, Clang 18 or Apple Clang 15 or newer), CMake 3.25, Ninja, and
+You need a C++20 compiler (GCC 14, Clang 18 or Apple Clang 15 or newer), CMake 4.4.3 (see the known
+issue in the [CHANGELOG](CHANGELOG.md)), Ninja, and
 [uv](https://docs.astral.sh/uv/) for the Python tools. Arrow and Parquet are not fetched by the build:
 build them once with `scripts/build_arrow.sh`, which downloads the pinned source release, verifies its
 checksum and installs it under `~/.local/opt`. GoogleTest is fetched at a pinned tag.
+
+The compiler that builds Arrow is the one that must build quarry, and the default one may be too old:
+on Ubuntu 24.04 `c++` is GCC 13, which quarry refuses after the long Arrow build. Choose the compiler
+first (the scripts and CMake read `CC` and `CXX`), for example `export CC=gcc-14 CXX=g++-14` or
+`export CC=clang-18 CXX=clang++-18`. `uv run scripts/gen_tpch.py` regenerates the test data and
+DuckDB's answers, and `uv run scripts/gen_goldens.py` the expected results of `tests/sql/results.test`.
 
 ```
 scripts/build_arrow.sh

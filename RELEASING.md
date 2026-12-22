@@ -89,7 +89,7 @@ The version is written in one place, `project(quarry VERSION x.y.z ...)` in `CMa
      entry as its notes, its links pointing at the tagged tree.
 7. **Look at the release.** Download the source archive and its checksum and check one against the other
    (`sha256sum --check quarry-X.Y.Z.tar.gz.sha256`, or `shasum -a 256 --check` on macOS), then unpack it
-   in a clean directory and follow the README from "Try it": build Arrow if it is not built, then
+   in a clean directory and follow the README from "Quick start": build Arrow if it is not built, then
    `cmake --preset release`, `cmake --build --preset release` and the commands that follow. The workflow
    tests the tagged commit and not the unpacked archive, so this is the step that tests the archive.
 

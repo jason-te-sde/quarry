@@ -4,6 +4,39 @@ How a query travels through quarry, layer by layer, with the file that does each
 that checks it. The example is TPC-H Q3 ([tests/tpch/queries/q3.sql](../tests/tpch/queries/q3.sql)): three
 tables, two filters, two joins, a grouped sum and a top-10, which touches every layer.
 
+## Pipeline
+
+```
+ SQL text
+    |  lexer, recursive-descent parser                  src/parser
+    v
+ syntax tree
+    |  binder: names, types, DuckDB's decimal rules     src/binder   (the catalog holds Parquet footers)
+    v
+ logical plan
+    |  fold constants, push filters, order joins,       src/planner
+    |  pick build sides, prune columns and row groups
+    v
+ physical plan  <--- EXPLAIN
+    |  one operator per node, each pulled by its parent src/exec
+    v
+ Scan -> Filter -> HashJoin -> HashAggregate -> Sort/TopN    batches of Arrow arrays plus a
+    ^                  |                                      selection vector (src/vector, src/expr)
+    |                  +--- spill files (Arrow IPC) under a memory budget (src/io)
+ Parquet files (Arrow reader: row-group min/max for pruning)
+```
+
+The sections below trace one query (Q3) through every layer with a link to the code and the test of
+each step. The design decisions are in [docs/design](design): why
+vectorized interpretation ([0001](design/0001-vectorized-interpretation.md)) and pull-based
+batches ([0002](design/0002-pull-based-batches.md)), what is taken from Arrow and what is not
+([0003](design/0003-arrow-boundary.md)), the decimal and type rules
+([0004](design/0004-decimal-and-type-rules.md)), the optimizer
+([0005](design/0005-optimizer.md)), memory and spilling
+([0006](design/0006-memory-and-spill.md)), and the scope ([0007](design/0007-scope.md)). The
+accepted SQL is in [docs/sql.md](sql.md), and how to choose a memory limit and read its errors is in
+[docs/operations.md](operations.md).
+
 ## Layers
 
 The layers are CMake targets, and `scripts/check-layering.sh` reads every `#include` and fails when
