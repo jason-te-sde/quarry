@@ -24,7 +24,7 @@ What to count on, in three parts:
   scan's pool. The pool can then pass the limit by up to the payload of the build partition that is in
   memory, and above 2^20 build rows by up to twice that, because the concatenation holds the parts,
   the pieces and the final array of a column at once. Measured: Q5 at `--memory-limit 16MB` peaks at
-  <!-- n:spill.q5.16MB.state -->17.09<!-- /n --> MB in the operator pool (the README's spill table). The test with a filtered build side
+  <!-- n:spill.q5.16MB.state -->17.09<!-- /n --> MB in the operator pool (the [spill table](benchmarks.md#cost-of-spilling)). The test with a filtered build side
   pins the overshoot as it is. It is a known issue (CHANGELOG), and charging the concatenation, or releasing the parts as they are copied, would remove it.
 - **One row group per scan** comes on top. It is allocated from the scan's own pool and is often tens
   of MiB.
@@ -40,7 +40,7 @@ What to count on, in three parts:
 
 - A join or aggregation that does not fit **spills** and is slower, not wrong: the answer is the
   same at every limit. Q5 at scale factor 1 takes <!-- n:spill.q5.16MB.ms -->8,124<!-- /n --> ms at `--memory-limit 16MB` against
-  <!-- n:spill.q5.unlimited.ms -->587.8<!-- /n --> ms unlimited (the README's spill table).
+  <!-- n:spill.q5.unlimited.ms -->587.8<!-- /n --> ms unlimited (the [spill table](benchmarks.md#cost-of-spilling)).
 - A **sort** over the limit fails. Give a sort enough room for its whole input (rows times row width,
   plus 4 bytes a row), or add a `LIMIT` so that the plan uses Top-N.
 - Run `--explain-analyze` at a candidate limit and read `peak=` and `spilled=` per operator: an
@@ -92,7 +92,7 @@ shared with every container that mounts it.
 
 The files hold Arrow IPC streams, uncompressed. A query can need disk for every row of its spilled
 inputs once per split, so budget disk at a few times the size of the joined and grouped columns.
-Q5 at scale factor 1 with `--memory-limit 16MB` writes <!-- n:spill.q5.16MB.spilled -->128.18<!-- /n --> MB (the README's spill table).
+Q5 at scale factor 1 with `--memory-limit 16MB` writes <!-- n:spill.q5.16MB.spilled -->128.18<!-- /n --> MB (the [spill table](benchmarks.md#cost-of-spilling)).
 
 ## What the errors mean
 

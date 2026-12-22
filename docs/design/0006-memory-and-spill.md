@@ -170,7 +170,7 @@ bound, and the first is a case where the pool itself passes the limit: <!-- cons
   while it is concatenated, so it grows with the build side: up to one build payload above
   `limit + 256 KiB`, and above 2^20 build rows up to two, because the grouped concatenation then holds
   the parts, the pieces and the final array of a column at once. The measured case is Q5 at
-  `--memory-limit 16MB` in the README's spill table: a pool peak of 17,091,680 bytes against a limit of
+  `--memory-limit 16MB` in the [spill table](../benchmarks.md#cost-of-spilling): a pool peak of 17,091,680 bytes against a limit of
   16,000,000 and a bound of 16,262,144, which is 829,536 bytes over the bound. The near-limit test
   with a filtered build side pins the overshoot at one build payload, so a fix can tighten it. The fix
   is to charge the concatenation before it is made (and spill or split when it is refused), or to
